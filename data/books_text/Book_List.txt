@@ -1,4 +1,4 @@
-Title,Author,Publisher,Publication Year,Path
+title,author,publisher,year,file
 1984,George Orwell,Secker & Warburg,1949,1984.txt
 Animal Farm,George Orwell,Secker & Warburg,1945,Animal_Farm.txt
 The Great Gatsby,F. Scott Fitzgerald,Charles Scribner's Sons,1925,The_Great_Gatsby.txt
