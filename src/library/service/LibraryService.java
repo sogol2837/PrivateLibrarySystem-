@@ -2,6 +2,7 @@ package library.service;
 
 import library.model.Book;
 import library.util.FileManager;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,6 +54,33 @@ public class LibraryService {
         }
 
         saveBooks();
+        return true;
+    }
+
+    public List<String> getBookPages(Book book, int linesPerPage) {
+        return FileManager.readBookPages(book.getTextFilePath(), linesPerPage);
+    }
+
+    public String readFullText(int bookId) {
+
+        Optional<Book> op = findBookById(bookId);
+
+        if (op.isEmpty()) {
+            return "";
+        }
+
+        return FileManager.readFullText(op.get().getTextFilePath());
+    }
+
+    public boolean editBookContent(int bookId, String newContent) throws IOException {
+
+        Optional<Book> op = findBookById(bookId);
+
+        if (op.isEmpty()) {
+            return false;
+        }
+
+        FileManager.writeBookText(op.get().getTextFilePath(), newContent);
         return true;
     }
 

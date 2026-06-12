@@ -4,17 +4,23 @@ import library.model.Book;
 import library.service.LibraryService;
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
+import java.util.List;
 
 public class MainFrame extends JFrame {
 
     private LibraryService service;
     private JPanel booksPanel;
     private JPanel menuPanel;
+    private JPanel readerPanel;
     private Book selectedBook;
     private JTextField titleField;
     private JTextField authorField;
     private JTextField publisherField;
     private JTextField yearField;
+    private JTextArea pageArea;
+    private List<String> pages;
+    private int currentPage;
 
     public MainFrame() {
 
@@ -78,12 +84,18 @@ public class MainFrame extends JFrame {
         JPanel buttonsPanel = new JPanel();
 
         JButton saveBtn = new JButton("Save Metadata");
+        JButton readBtn = new JButton("Read Book");
+        JButton editBtn = new JButton("Edit Book");
         JButton backBtn = new JButton("Back");
 
         saveBtn.addActionListener(e -> saveMetadata());
+        readBtn.addActionListener(e -> openBook(false));
+        editBtn.addActionListener(e -> openBook(true));
         backBtn.addActionListener(e -> createBooksPanel());
 
         buttonsPanel.add(saveBtn);
+        buttonsPanel.add(readBtn);
+        buttonsPanel.add(editBtn);
         buttonsPanel.add(backBtn);
 
         menuPanel.add(fieldsPanel, BorderLayout.CENTER);
@@ -115,6 +127,101 @@ public class MainFrame extends JFrame {
 
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Invalid publication year");
+        }
+    }
+
+    private void openBook(boolean editable) {
+
+        pages = service.getBookPages(selectedBook, 10);
+        currentPage = 0;
+
+        readerPanel = new JPanel(new BorderLayout());
+
+        pageArea = new JTextArea(pages.get(currentPage));
+        pageArea.setEditable(editable);
+        pageArea.setLineWrap(true);
+        pageArea.setWrapStyleWord(true);
+
+        JPanel buttonsPanel = new JPanel();
+
+        JButton previousBtn = new JButton("<");
+        JButton nextBtn = new JButton(">");
+        JButton backBtn = new JButton("Back");
+
+        previousBtn.addActionListener(e -> {
+
+            if (currentPage > 0) {
+                saveCurrentPage(editable);
+                currentPage--;
+                showCurrentPage();
+            }
+        });
+
+        nextBtn.addActionListener(e -> {
+
+            if (currentPage < pages.size() - 1) {
+                saveCurrentPage(editable);
+                currentPage++;
+                showCurrentPage();
+            }
+        });
+
+        backBtn.addActionListener(e -> showBookMenu());
+
+        buttonsPanel.add(previousBtn);
+        buttonsPanel.add(nextBtn);
+
+        if (editable) {
+
+            JButton applyBtn = new JButton("Apply");
+
+            applyBtn.addActionListener(e -> applyChanges());
+
+            buttonsPanel.add(applyBtn);
+        }
+
+        buttonsPanel.add(backBtn);
+
+        readerPanel.add(new JScrollPane(pageArea), BorderLayout.CENTER);
+        readerPanel.add(buttonsPanel, BorderLayout.SOUTH);
+
+        showPanel(readerPanel);
+    }
+
+    private void saveCurrentPage(boolean editable) {
+
+        if (editable) {
+            pages.set(currentPage, pageArea.getText());
+        }
+    }
+
+    private void showCurrentPage() {
+        pageArea.setText(pages.get(currentPage));
+    }
+
+    private void applyChanges() {
+
+        pages.set(currentPage, pageArea.getText());
+
+        StringBuilder content = new StringBuilder();
+
+        for (String page : pages) {
+            content.append(page);
+        }
+
+        try {
+
+            boolean saved = service.editBookContent(selectedBook.getId(), content.toString());
+
+            if (saved) {
+                JOptionPane.showMessageDialog(this, "Text saved");
+                openBook(true);
+            } else {
+                JOptionPane.showMessageDialog(this, "Book not found");
+            }
+
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Error saving text");
         }
     }
 

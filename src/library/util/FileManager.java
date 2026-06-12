@@ -83,6 +83,56 @@ public class FileManager {
     }
 
 
+    public static List<String> readBookPages(
+            String filePath,
+            int linesPerPage) {
+
+        List<String> pages = new ArrayList<>();
+
+        File file = new File(filePath);
+
+        if (!file.exists()) {
+            pages.add("File not found");
+            return pages;
+        }
+
+        try (BufferedReader br =
+                     new BufferedReader(new FileReader(file))) {
+
+            String line;
+            StringBuilder page = new StringBuilder();
+
+            int count = 0;
+
+            while ((line = br.readLine()) != null) {
+
+                page.append(line).append("\n");
+                count++;
+
+                if (count == linesPerPage) {
+                    pages.add(page.toString());
+                    page = new StringBuilder();
+                    count = 0;
+                }
+            }
+
+            if (!page.isEmpty()) {
+                pages.add(page.toString());
+            }
+
+            if (pages.isEmpty()) {
+                pages.add("");
+            }
+
+        } catch (Exception e) {
+            pages.clear();
+            pages.add("Error reading file");
+        }
+
+        return pages;
+    }
+
+
     public static int countLines(String filePath) {
 
         int count = 0;
@@ -105,5 +155,38 @@ public class FileManager {
         }
 
         return count;
+    }
+
+
+    public static void writeBookText(
+            String filePath,
+            String content) throws IOException {
+
+        try (BufferedWriter bw =
+                     new BufferedWriter(new FileWriter(filePath))) {
+
+            bw.write(content);
+        }
+    }
+
+
+    public static String readFullText(String filePath) {
+
+        StringBuilder sb = new StringBuilder();
+
+        try (BufferedReader br =
+                     new BufferedReader(new FileReader(filePath))) {
+
+            String line;
+
+            while ((line = br.readLine()) != null) {
+                sb.append(line).append("\n");
+            }
+
+        } catch (Exception e) {
+            return "";
+        }
+
+        return sb.toString();
     }
 }
