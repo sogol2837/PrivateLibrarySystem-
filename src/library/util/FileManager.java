@@ -15,11 +15,9 @@ public class FileManager {
 
         List<Book> books = new ArrayList<>();
 
-        try (BufferedReader br =
-                     new BufferedReader(new FileReader(BOOK_LIST_CSV))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(BOOK_LIST_CSV))) {
 
             String line;
-
             br.readLine();
 
             int id = 1;
@@ -58,21 +56,13 @@ public class FileManager {
 
     public static void saveBooksToCSV(List<Book> books) {
 
-        try (BufferedWriter bw =
-                     new BufferedWriter(new FileWriter(BOOK_LIST_CSV))) {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(BOOK_LIST_CSV))) {
 
             bw.write("title,author,publisher,year,file");
             bw.newLine();
 
             for (Book b : books) {
-
-                bw.write(
-                        b.getTitle() + "," +
-                                b.getAuthor() + "," +
-                                b.getPublisher() + "," +
-                                b.getPublicationYear() + "," +
-                                new File(b.getTextFilePath()).getName()
-                );
+                bw.write(b.getTitle() + "," + b.getAuthor() + "," + b.getPublisher() + "," + b.getPublicationYear() + "," + new File(b.getTextFilePath()).getName());
 
                 bw.newLine();
             }
@@ -158,13 +148,9 @@ public class FileManager {
     }
 
 
-    public static void writeBookText(
-            String filePath,
-            String content) throws IOException {
+    public static void writeBookText(String filePath, String content) throws IOException {
 
-        try (BufferedWriter bw =
-                     new BufferedWriter(new FileWriter(filePath))) {
-
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(filePath))) {
             bw.write(content);
         }
     }
@@ -174,9 +160,7 @@ public class FileManager {
 
         StringBuilder sb = new StringBuilder();
 
-        try (BufferedReader br =
-                     new BufferedReader(new FileReader(filePath))) {
-
+        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
             String line;
 
             while ((line = br.readLine()) != null) {
