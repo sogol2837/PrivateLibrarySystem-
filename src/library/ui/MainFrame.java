@@ -4,17 +4,12 @@ import library.model.Book;
 import library.service.LibraryService;
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
+import java.util.List;
 
 public class MainFrame extends JFrame {
 
     private LibraryService service;
-    private JPanel booksPanel;
-    private JPanel menuPanel;
-    private Book selectedBook;
-    private JTextField titleField;
-    private JTextField authorField;
-    private JTextField publisherField;
-    private JTextField yearField;
 
     public MainFrame() {
 
@@ -22,107 +17,184 @@ public class MainFrame extends JFrame {
 
         setTitle("Library");
         setSize(600, 400);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        createBooksPanel();
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        setLocationRelativeTo(null);
+        setLayout(new GridLayout(0,1));
+
+        for (Book book : service.getAllBooks()) {
+            JButton btn = new JButton(book.getTitle());
+
+            btn.addActionListener(e -> showBookMenu(book));
+
+            add(btn);
+        }
+
         setVisible(true);
     }
 
-    private void createBooksPanel() {
+    private void showBookMenu(Book book) {
 
-        booksPanel = new JPanel(new GridLayout(0, 1));
+        String info = book.toString() + "\nLines : " + service.countLines(book);
 
-        for (Book book : service.getAllBooks()) {
+        String[] options = {"Read", "Edit Metadata", "Edit Text"};
 
-            JButton btn = new JButton(book.getTitle());
+        int choice = JOptionPane.showOptionDialog(this, info, "Book", 0, 0, null, options, options[0]);
 
-            btn.addActionListener(e -> {
-                selectedBook = book;
-                showBookMenu();
-            });
-
-            booksPanel.add(btn);
+        if (choice == 0) {
+            showBookReader(book, false);
         }
 
-        JButton refreshBtn = new JButton("Refresh");
-        refreshBtn.addActionListener(e -> createBooksPanel());
-        booksPanel.add(refreshBtn);
+        else if (choice == 1) {
+            editMetadata(book);
+        }
 
-        showPanel(booksPanel);
+        else if (choice == 2) {
+            showBookReader(book, true);
+        }
     }
 
-    private void showBookMenu() {
+    private void editMetadata(Book book) {
 
-        menuPanel = new JPanel(new BorderLayout());
+        String title = JOptionPane.showInputDialog(this, "New title", book.getTitle());
 
-        JPanel fieldsPanel = new JPanel(new GridLayout(0, 2));
+        if (title == null) {
+            return;
+        }
 
-        titleField = new JTextField(selectedBook.getTitle());
-        authorField = new JTextField(selectedBook.getAuthor());
-        publisherField = new JTextField(selectedBook.getPublisher());
-        yearField = new JTextField(String.valueOf(selectedBook.getPublicationYear()));
+        String author = JOptionPane.showInputDialog(this, "New author", book.getAuthor());
 
-        fieldsPanel.add(new JLabel("Title"));
-        fieldsPanel.add(titleField);
-        fieldsPanel.add(new JLabel("Author"));
-        fieldsPanel.add(authorField);
-        fieldsPanel.add(new JLabel("Publisher"));
-        fieldsPanel.add(publisherField);
-        fieldsPanel.add(new JLabel("Publication Year"));
-        fieldsPanel.add(yearField);
-        fieldsPanel.add(new JLabel("Lines"));
-        fieldsPanel.add(new JLabel(String.valueOf(service.countLines(selectedBook))));
+        if (author == null) {
+            return;
+        }
 
-        JPanel buttonsPanel = new JPanel();
+        String publisher = JOptionPane.showInputDialog(this, "New publisher", book.getPublisher());
 
-        JButton saveBtn = new JButton("Save Metadata");
-        JButton backBtn = new JButton("Back");
+        if (publisher == null) {
+            return;
+        }
 
-        saveBtn.addActionListener(e -> saveMetadata());
-        backBtn.addActionListener(e -> createBooksPanel());
+        String yearText = JOptionPane.showInputDialog(this, "New publication year", String.valueOf(book.getPublicationYear()));
 
-        buttonsPanel.add(saveBtn);
-        buttonsPanel.add(backBtn);
-
-        menuPanel.add(fieldsPanel, BorderLayout.CENTER);
-        menuPanel.add(buttonsPanel, BorderLayout.SOUTH);
-
-        showPanel(menuPanel);
-    }
-
-    private void saveMetadata() {
+        if (yearText == null) {
+            return;
+        }
 
         try {
 
-            Integer year = Integer.parseInt(yearField.getText());
+            Integer year = Integer.parseInt(yearText);
 
-            boolean saved = service.editBookMetadata(
-                    selectedBook.getId(),
-                    titleField.getText(),
-                    authorField.getText(),
-                    publisherField.getText(),
-                    year
-            );
+            service.editBookMetadata(book.getId(), title, author, publisher, year);
 
-            if (saved) {
-                JOptionPane.showMessageDialog(this, "Metadata saved");
-                showBookMenu();
-            } else {
-                JOptionPane.showMessageDialog(this, "Book not found");
-            }
+            JOptionPane.showMessageDialog(this, "Metadata saved");
 
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Invalid publication year");
         }
     }
 
-    private void showPanel(JPanel panel) {
+    private void showBookReader(Book book, boolean editable) {
 
-        getContentPane().removeAll();
-        add(panel);
-        revalidate();
-        repaint();
+        List<String> pages = service.getBookPages(book, 10);
+        int[] currentPage = {0};
+
+        JTextArea area = new JTextArea(pages.get(currentPage[0]), 18, 50);
+        area.setEditable(editable);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+
+        JLabel pageLabel = new JLabel();
+        updatePageLabel(pageLabel, currentPage[0], pages.size());
+
+        JButton previousBtn = new JButton("<");
+        JButton nextBtn = new JButton(">");
+        JButton closeBtn = new JButton("Close");
+
+        JPanel buttonsPanel = new JPanel();
+        buttonsPanel.add(previousBtn);
+        buttonsPanel.add(nextBtn);
+        buttonsPanel.add(pageLabel);
+
+        JDialog dialog = new JDialog(this, editable ? "Edit Text" : "Read", true);
+
+        if (editable) {
+
+            JButton applyBtn = new JButton("Apply");
+
+            applyBtn.addActionListener(e -> {
+
+                pages.set(currentPage[0], area.getText());
+
+                StringBuilder content = new StringBuilder();
+
+                for (int i = 0; i < pages.size(); i++) {
+
+                    content.append(pages.get(i));
+
+                    if (i < pages.size() - 1 && content.length() > 0 && content.charAt(content.length() - 1) != '\n') {
+                        content.append("\n");
+                    }
+                }
+
+                try {
+
+                    boolean saved = service.editBookContent(book.getId(), content.toString());
+
+                    if (saved) {
+                        JOptionPane.showMessageDialog(dialog, "Text saved");
+                    } else {
+                        JOptionPane.showMessageDialog(dialog, "Book not found");
+                    }
+
+                } catch (IOException ex) {
+                    JOptionPane.showMessageDialog(dialog, "Error saving text");
+                }
+            });
+
+            buttonsPanel.add(applyBtn);
+        }
+
+        buttonsPanel.add(closeBtn);
+
+        previousBtn.addActionListener(e -> {
+
+            if (currentPage[0] > 0) {
+
+                if (editable) {
+                    pages.set(currentPage[0], area.getText());
+                }
+
+                currentPage[0]--;
+                area.setText(pages.get(currentPage[0]));
+                updatePageLabel(pageLabel, currentPage[0], pages.size());
+            }
+        });
+
+        nextBtn.addActionListener(e -> {
+
+            if (currentPage[0] < pages.size() - 1) {
+
+                if (editable) {
+                    pages.set(currentPage[0], area.getText());
+                }
+
+                currentPage[0]++;
+                area.setText(pages.get(currentPage[0]));
+                updatePageLabel(pageLabel, currentPage[0], pages.size());
+            }
+        });
+
+        closeBtn.addActionListener(e -> dialog.dispose());
+
+        dialog.setLayout(new BorderLayout());
+        dialog.add(new JScrollPane(area), BorderLayout.CENTER);
+        dialog.add(buttonsPanel, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    private void updatePageLabel(JLabel pageLabel, int currentPage, int pageCount) {
+        pageLabel.setText("Page " + (currentPage + 1) + " of " + pageCount);
     }
 }
