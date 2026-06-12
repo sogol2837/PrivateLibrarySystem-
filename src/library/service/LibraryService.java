@@ -2,7 +2,6 @@ package library.service;
 
 import library.model.Book;
 import library.util.FileManager;
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,50 +28,31 @@ public class LibraryService {
 
     public boolean editBookMetadata(int bookId, String newTitle, String newAuthor, String newPublisher, Integer newYear) {
 
-        Optional<Book> opt = findBookById(bookId);
-        if (opt.isEmpty()) {
+        Optional<Book> op = findBookById(bookId);
+
+        if (op.isEmpty()) {
             return false;
         }
 
-        Book book = opt.get();
+        Book b = op.get();
 
         if (newTitle != null && !newTitle.isBlank()) {
-            book.setTitle(newTitle);
+            b.setTitle(newTitle);
         }
 
         if (newAuthor != null && !newAuthor.isBlank()) {
-            book.setAuthor(newAuthor);
+            b.setAuthor(newAuthor);
         }
 
         if (newPublisher != null && !newPublisher.isBlank()) {
-            book.setPublisher(newPublisher);
+            b.setPublisher(newPublisher);
         }
 
         if (newYear != null) {
-            book.setPublicationYear(newYear);
+            b.setPublicationYear(newYear);
         }
 
         saveBooks();
-        return true;
-    }
-
-    public List<String> getBookPages(Book book, int linesPerPage) {
-        return FileManager.readBookPages(book.getTextFilePath(), linesPerPage);
-    }
-
-
-    public String readFullText(int bookId) {
-        return findBookById(bookId).map(b -> FileManager.readFullText(b.getTextFilePath())).orElse("");
-    }
-
-
-    public boolean editBookContent(int bookId, String newContent) throws IOException {
-
-        Optional<Book> opt = findBookById(bookId);
-        if (opt.isEmpty()) return false;
-
-        FileManager.writeBookText(opt.get().getTextFilePath(), newContent);
-
         return true;
     }
 
